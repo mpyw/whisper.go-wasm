@@ -15,7 +15,7 @@ download() {
   local url="https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-${WASI_SDK_VERSION%%.*}/$1"
   local tmp="$ROOT/.tools/$1.part"
   echo "downloading $url"
-  curl -fsSL -o "$tmp" "$url"
+  download_url -o "$tmp" "$url"
   if [[ "$(shasum -a 256 "$tmp" | cut -d' ' -f1)" != "$2" ]]; then
     rm -f "$tmp"
     echo "$1: SHA-256 is not $2" >&2

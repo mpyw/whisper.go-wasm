@@ -12,13 +12,13 @@ copy() { # name file
   cp "$2" "$OUT/$1.txt"
 }
 fetch() { # name url
-  curl -fsSL -o "$OUT/$1.txt" "$2"
+  download_url -o "$OUT/$1.txt" "$2"
 }
 # The commit of a wasi-sdk submodule at our wasi-sdk release, so that each
 # text is the one of the code linked in.
 submodule() { # path
   # Without a token, CI's shared addresses run into GitHub's rate limit.
-  curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/WebAssembly/wasi-sdk/contents/$1?ref=wasi-sdk-${WASI_SDK_VERSION%%.*}" |
+  download_url ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/WebAssembly/wasi-sdk/contents/$1?ref=wasi-sdk-${WASI_SDK_VERSION%%.*}" |
     sed -n 's/^ *"sha": "\([0-9a-f]*\)".*/\1/p' | head -1
 }
 

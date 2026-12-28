@@ -36,6 +36,10 @@ esac
 export WASI_SDK="$ROOT/.tools/wasi-sdk-$WASI_SDK_VERSION-$WASI_SDK_ARCH-$WASI_SDK_OS"
 NPROC="$(getconf _NPROCESSORS_ONLN)"
 
+# download_url ARG... is curl for a download. It retries, so that a server's
+# passing error, such as a 503, does not fail a nightly run.
+download_url() { curl -fsSL --retry 5 --retry-all-errors "$@"; }
+
 # patch_diff [FILE...] diffs whisper.cpp/ against its tag, staged changes
 # too, in the one format of patches/: the flags override any git config.
 patch_diff() {
