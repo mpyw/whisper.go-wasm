@@ -9,6 +9,7 @@ whisper.cpp compiled to wasm32-wasip1-threads and translated to Go by wasm2go, f
 - Prefer `compat/` over patching whisper.cpp. A missing symbol belongs in `compat/`.
 - `module.go` and `version.go` are build outputs, ignored on branches. Only a release tag carries them, so the Go package builds only after `scripts/` ran.
 - Release only through the `build` workflow. Never tag by hand, and never move, delete or reuse a pushed tag. The module proxy and the checksum database keep every version forever.
+- The `nightly` workflow follows whisper.cpp: it pins a new release, tests it with whisper.go, pushes it to main and starts `build`. It also releases a whisper.cpp update that main has and no release does. A red run means it pushed nothing: fix it on main with the `whisper-cpp-upgrade` skill, and the next night releases it.
 - main takes ordinary commits and pull requests. Never rewrite it: `module.go` is never on a branch, so main's history stays small without that.
 - A change to what ABI.md asks of the module or the host bumps `ABIVersion`, and whisper.go's `hostABIVersion` must follow. A line that states what both already do bumps nothing.
 - A change of what goes into `module.go` reruns `scripts/licenses.sh`, and updates README's license table.

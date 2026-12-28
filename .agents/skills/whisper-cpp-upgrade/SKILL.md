@@ -5,9 +5,11 @@ description: Move whisper.go-wasm to a new whisper.cpp release, such as v1.9.5 t
 
 # Upgrade whisper.cpp
 
+The `nightly` workflow does this by itself while the patches apply and every test passes. These steps are for when its run is red.
+
 ## Steps
 
-1. Set `WHISPER_CPP_TAG` in `scripts/env.sh`, such as `v1.9.6`. Releases are listed at https://github.com/ggml-org/whisper.cpp/releases.
+1. Run `scripts/bump.sh vX.Y.Z`. It sets the tag and its commit in `scripts/env.sh`, and the row in README's "Versions inside" table. Releases are listed at https://github.com/ggml-org/whisper.cpp/releases.
 2. Clone it again and apply `patches/`:
 
    ```sh
@@ -34,5 +36,4 @@ description: Move whisper.go-wasm to a new whisper.cpp release, such as v1.9.5 t
 
 5. Run `scripts/licenses.sh`. A license that changed shows in `git diff licenses/`.
 6. Test: `go vet ./... && go test ./...` here, then whisper.go's whole suite against this checkout (whisper.go's `whisper.go-wasm-upgrade` skill, "Before a release").
-7. Update whisper.cpp's row in README's "Versions inside" table.
-8. Release as a patch version (release skill).
+7. Push to main. The next nightly run releases it as a patch version. To release it now, see the release skill.

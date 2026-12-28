@@ -17,7 +17,8 @@ fetch() { # name url
 # The commit of a wasi-sdk submodule at our wasi-sdk release, so that each
 # text is the one of the code linked in.
 submodule() { # path
-  curl -fsSL "https://api.github.com/repos/WebAssembly/wasi-sdk/contents/$1?ref=wasi-sdk-${WASI_SDK_VERSION%%.*}" |
+  # Without a token, CI's shared addresses run into GitHub's rate limit.
+  curl -fsSL ${GH_TOKEN:+-H "Authorization: Bearer $GH_TOKEN"} "https://api.github.com/repos/WebAssembly/wasi-sdk/contents/$1?ref=wasi-sdk-${WASI_SDK_VERSION%%.*}" |
     sed -n 's/^ *"sha": "\([0-9a-f]*\)".*/\1/p' | head -1
 }
 

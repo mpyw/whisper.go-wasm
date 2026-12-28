@@ -7,6 +7,8 @@ description: Release a new whisper.go-wasm version, then move whisper.go to it. 
 
 Only the `build` workflow releases. It builds and tests from scratch, makes an **orphan commit** of the sources and the generated Go, and pushes only its tag. Branches never hold `module.go`.
 
+The `nightly` workflow starts it for a new whisper.cpp. Release anything else by hand.
+
 ## Steps
 
 1. Push the sources to main, as ordinary commits or a merged pull request.
