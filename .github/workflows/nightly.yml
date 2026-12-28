@@ -1,0 +1,209 @@
+# Follows whisper.cpp. When it has a new release, this pins it, builds,
+# runs whisper.go's tests on the result, and only then pushes the change to
+# main and starts the build workflow, which releases it.
+#
+# On a failure it pushes nothing. The run is red on main's head, and stays
+# red every night until someone pushes a fix, which the next run releases.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 17 * * *" # 02:17 in Japan
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      whisper: ${{ steps.plan.outputs.whisper }}
+      bump: ${{ steps.plan.outputs.bump }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash # with pipefail, so that a failed plan fails the run
+        run: scripts/nightly-plan.sh | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pin the new whisper.cpp
+        if: needs.plan.outputs.bump == 'true'
+        env:
+          WHISPER: ${{ needs.plan.outputs.whisper }}
+        run: scripts/bump.sh "$WHISPER"
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Fetch
+        run: scripts/fetch.sh
+
+      - name: Collect the licenses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/licenses.sh
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Test
+        run: go vet ./... && go test ./...
+
+      - name: Save the change to the sources
+        run: |
+          git add -A -- scripts/env.sh README.md licenses
+          git diff --cached --binary > bump.patch
+          git diff --cached --stat
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nightly
+          if-no-files-found: error
+          path: |
+            module.go
+            version.go
+            bump.patch
+
+  # whisper.go's own tests, against the module just built.
+  verify:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        experiment: ["", simd]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      GOEXPERIMENT: ${{ matrix.experiment }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: whisper.go-wasm
+
+      - uses: actions/checkout@v7
+        with:
+          repository: mpyw/whisper.go
+          path: whisper.go
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: nightly
+          path: whisper.go-wasm
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: whisper.go/go.mod
+          cache-dependency-path: whisper.go/go.sum
+
+      - name: Use the two checkouts together
+        run: |
+          go work init ./whisper.go ./whisper.go-wasm ./whisper.go/example/jfk
+          go list -m github.com/mpyw/whisper.go-wasm
+
+      - uses: actions/cache@v6
+        id: models
+        with:
+          path: models
+          key: nightly-models-5359861c-q5_1-q8_0-f16
+          enableCrossOsArchive: true
+
+      # One model per kind of kernel. q5_1 is the one whisper.go's tests use.
+      - name: Download the models
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p models
+          while read -r name sum; do
+            curl -fsSL --retry 3 -o "models/$name" "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/$name"
+            got="$( (command -v sha256sum > /dev/null && sha256sum || shasum -a 256) < "models/$name" | cut -d' ' -f1)"
+            [ "$got" = "$sum" ] || { echo "$name: SHA-256 $got" >&2; exit 1; }
+          done <<'MODELS'
+          ggml-tiny.en-q5_1.bin c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b
+          ggml-tiny.en-q8_0.bin 5bc2b3860aa151a4c6e7bb095e1fcce7cf12c7b020ca08dcec0c6d018bb7dd94
+          ggml-tiny.en.bin 921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f
+          MODELS
+
+      - name: Test whisper.go
+        working-directory: whisper.go
+        run: |
+          export WHISPER_TEST_MODEL="$GITHUB_WORKSPACE/models/ggml-tiny.en-q5_1.bin"
+          go vet ./...
+          go test -timeout 30m ./...
+
+      - name: Transcribe with each model
+        working-directory: whisper.go/example/jfk
+        run: |
+          for model in "$GITHUB_WORKSPACE"/models/*.bin; do
+            echo "== ${model##*/}"
+            out="$(go run . "$model" ../../testdata/jfk.wav)"
+            echo "$out"
+            grep -q "ask not what your country can do for you" <<<"$out"
+            grep -q "ask what you can do for your country" <<<"$out"
+          done
+
+  # Only this job may write. It runs no code that the build produced.
+  release:
+    needs: [plan, verify]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    env:
+      WHISPER: ${{ needs.plan.outputs.whisper }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: nightly
+          path: ${{ runner.temp }}/nightly
+
+      # If main moved meanwhile, the push fails and the next night retries.
+      - name: Push the change to main
+        run: |
+          patch="$RUNNER_TEMP/nightly/bump.patch"
+          if [ ! -s "$patch" ]; then
+            echo "main has $WHISPER already."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git apply --index --include=scripts/env.sh --include=README.md --include='licenses/*' "$patch"
+          git commit -q -m "feat: update whisper.cpp to $WHISPER"
+          git push origin HEAD:refs/heads/main
+
+      # A push by GITHUB_TOKEN starts no workflow, but a dispatch does.
+      - name: Start the release
+        run: gh workflow run build.yml --ref main -f version="$VERSION"
+
+  # GitHub turns a schedule off after 60 days without a commit, and
+  # whisper.cpp may go longer without a release.
+  keep-alive:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/enable"
