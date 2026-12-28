@@ -73,7 +73,7 @@ Every version is pinned in `scripts/env.sh`. This table follows it.
 
 | Component | Version | In |
 | --- | --- | --- |
-| whisper.cpp, with ggml | 1.9.5 | `module.go` |
+| whisper.cpp, with ggml | 1.9.6 | `module.go` |
 | wasi-sdk | 34.0 | The toolchain. wasi-libc and libc++ come from it. |
 | wasm2go | v0.4.16 | The translator. Its helper functions are in `module.go`. |
 

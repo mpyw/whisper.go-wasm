@@ -1,8 +1,8 @@
 # Source this to get the wasi-sdk cross toolchain environment.
 # Versions are pinned here.
-WHISPER_CPP_TAG="v1.9.5"
+WHISPER_CPP_TAG="v1.9.6"
 # The commit the tag names: a tag can move, and the clone checks this.
-WHISPER_CPP_COMMIT="d1be6fde11ac6e0407606b4e42fe72d34add8037"
+WHISPER_CPP_COMMIT="96ec4d9823e9d0211944172da35f9f29134af990"
 WASI_SDK_VERSION="34.0"
 # SHA-256 of each wasi-sdk download, from the release's asset digests. The
 # compiler is the host's. Its sysroot and builtins differ between hosts,

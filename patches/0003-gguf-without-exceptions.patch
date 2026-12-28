@@ -1,5 +1,5 @@
 diff --git a/ggml/src/gguf.cpp b/ggml/src/gguf.cpp
-index 75ceade..87d7594 100644
+index c80b682..43d6f0f 100644
 --- a/ggml/src/gguf.cpp
 +++ b/ggml/src/gguf.cpp
 @@ -435,16 +435,10 @@ template<typename T>
@@ -52,7 +52,7 @@ index 75ceade..87d7594 100644
              }
              if (name.length() >= GGML_MAX_NAME) {
                  GGML_LOG_ERROR("%s: tensor name %" PRIi64 " is too long: %zu >= %d\n", __func__, i, name.length(), GGML_MAX_NAME);
-@@ -1612,7 +1594,7 @@ struct gguf_writer_file final : public gguf_writer_base {
+@@ -1623,7 +1605,7 @@ struct gguf_writer_file final : public gguf_writer_base {
          const auto ret = fputc(real_val, file);
          written_bytes++;
          if (ret != real_val) {
@@ -61,7 +61,7 @@ index 75ceade..87d7594 100644
          }
      }
  
-@@ -1620,7 +1602,7 @@ struct gguf_writer_file final : public gguf_writer_base {
+@@ -1631,7 +1613,7 @@ struct gguf_writer_file final : public gguf_writer_base {
          const auto ret = fwrite(val.data(), 1, val.size(), file);
          written_bytes += val.size();
          if (ret != val.size()) {
@@ -70,7 +70,16 @@ index 75ceade..87d7594 100644
          }
      }
  
-@@ -1690,12 +1672,9 @@ void gguf_write_to_buf(const struct gguf_context * ctx, std::vector<int8_t> & bu
+@@ -1639,7 +1621,7 @@ struct gguf_writer_file final : public gguf_writer_base {
+         const auto ret = fwrite(data, 1, size, file);
+         written_bytes += size;
+         if (ret != size) {
+-            throw std::runtime_error("unexpected fwrite number of bytes written, '" + std::to_string(ret) + "' instead of '" + std::to_string(size) + "'");
++            GGML_ABORT("%s", std::string("unexpected fwrite number of bytes written, '" + std::to_string(ret) + "' instead of '" + std::to_string(size) + "'").c_str()); // WHISPERGO: built with -fno-exceptions. The trap ends the call, and the Go host recovers.
+         }
+     }
+ 
+@@ -1714,12 +1696,9 @@ void gguf_write_to_buf(const struct gguf_context * ctx, std::vector<int8_t> & bu
  bool gguf_write_to_file_ptr(const struct gguf_context * ctx, FILE * file, bool only_meta) {
      GGML_ASSERT(file);
  

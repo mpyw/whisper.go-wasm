@@ -1,8 +1,8 @@
 diff --git a/src/whisper.cpp b/src/whisper.cpp
-index 1675f33..7d4b742 100644
+index 0336bf7..c01f1d1 100644
 --- a/src/whisper.cpp
 +++ b/src/whisper.cpp
-@@ -197,7 +197,9 @@ static bool ggml_graph_compute_helper(
+@@ -173,7 +173,9 @@ static bool ggml_graph_compute_helper(
        ggml_backend_sched_t   sched,
          struct ggml_cgraph * graph,
                         int   n_threads,
@@ -13,7 +13,7 @@ index 1675f33..7d4b742 100644
      for (int i = 0; i < ggml_backend_sched_get_n_backends(sched); ++i) {
          ggml_backend_t backend = ggml_backend_sched_get_backend(sched, i);
          ggml_backend_dev_t dev = ggml_backend_get_device(backend);
-@@ -207,6 +209,13 @@ static bool ggml_graph_compute_helper(
+@@ -183,6 +185,13 @@ static bool ggml_graph_compute_helper(
          if (fn_set_n_threads) {
              fn_set_n_threads(backend, n_threads);
          }
@@ -27,7 +27,7 @@ index 1675f33..7d4b742 100644
      }
  
      const bool t = (ggml_backend_sched_graph_compute(sched, graph) == GGML_STATUS_SUCCESS);
-@@ -1014,6 +1023,7 @@ static bool whisper_kv_cache_init(
+@@ -990,6 +999,7 @@ static bool whisper_kv_cache_init(
      cache.buffer = ggml_backend_alloc_ctx_tensors(ctx, backend);
      if (!cache.buffer) {
          WHISPER_LOG_ERROR("%s: failed to allocate memory for the kv cache\n", __func__);
@@ -35,7 +35,7 @@ index 1675f33..7d4b742 100644
          return false;
      }
  
-@@ -1363,7 +1373,7 @@ static std::vector<ggml_backend_t> whisper_backend_init(const whisper_context_pa
+@@ -1339,7 +1349,7 @@ static std::vector<ggml_backend_t> whisper_backend_init(const whisper_context_pa
  
      ggml_backend_t backend_cpu = ggml_backend_init_by_type(GGML_BACKEND_DEVICE_TYPE_CPU, nullptr);
      if (backend_cpu == nullptr) {
@@ -44,7 +44,7 @@ index 1675f33..7d4b742 100644
      }
      result.push_back(backend_cpu);
  
-@@ -1436,7 +1446,7 @@ static bool weight_buft_supported(const whisper_hparams & hparams, ggml_tensor *
+@@ -1433,7 +1443,7 @@ static bool weight_buft_supported(const whisper_hparams & hparams, ggml_tensor *
  
                  ggml_context_ptr ctx_ptr { ggml_init(params) };
                  if (!ctx_ptr) {
@@ -53,7 +53,7 @@ index 1675f33..7d4b742 100644
                  }
                  ggml_context * ctx = ctx_ptr.get();
  
-@@ -1708,7 +1718,7 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
+@@ -1711,7 +1721,7 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
  
              ggml_context * ctx = ggml_init(params);
              if (!ctx) {
@@ -62,7 +62,7 @@ index 1675f33..7d4b742 100644
              }
  
              ctx_map[buft] = ctx;
-@@ -1727,7 +1737,7 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
+@@ -1730,7 +1740,7 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
          ggml_op op = ASR_TENSOR_INFO.at(type);
          ggml_backend_buffer_type_t buft = select_weight_buft(hparams, meta, op, buft_list);
          if (!buft) {
@@ -71,7 +71,7 @@ index 1675f33..7d4b742 100644
          }
  
          ggml_context * ctx = get_ctx(buft);
-@@ -1943,7 +1953,14 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
+@@ -1946,7 +1956,14 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
  
              if (ggml_backend_buffer_is_host(tensor->buffer)) {
                  // for the CPU and Metal backend, we can read directly into the tensor
@@ -86,7 +86,7 @@ index 1675f33..7d4b742 100644
                  BYTESWAP_TENSOR(tensor);
              } else {
                  // read into a temporary buffer first, then copy to device memory
-@@ -1961,6 +1978,10 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
+@@ -1964,6 +1981,10 @@ static bool whisper_model_load(struct whisper_model_loader * loader, whisper_con
          WHISPER_LOG_INFO("%s: model size    = %7.2f MB\n", __func__, total_size/1e6);
  
          if (model.n_loaded == 0) {
@@ -97,7 +97,7 @@ index 1675f33..7d4b742 100644
              WHISPER_LOG_WARN("%s: WARN no tensors loaded from model file - assuming empty model for testing\n", __func__);
          } else if (model.n_loaded != (int) model.tensors.size()) {
              WHISPER_LOG_ERROR("%s: ERROR not all tensors loaded from model file - expected %zu, got %d\n", __func__, model.tensors.size(), model.n_loaded);
-@@ -2447,7 +2468,7 @@ static bool whisper_encode_internal(
+@@ -2448,7 +2469,7 @@ static bool whisper_encode_internal(
          }
  
          if (!whisper_encode_external(wstate)) {
@@ -106,7 +106,7 @@ index 1675f33..7d4b742 100644
                  return false;
              }
          } else {
-@@ -2491,7 +2512,7 @@ static bool whisper_encode_internal(
+@@ -2492,7 +2513,7 @@ static bool whisper_encode_internal(
              return false;
          }
  
@@ -115,7 +115,7 @@ index 1675f33..7d4b742 100644
              return false;
          }
      }
-@@ -2507,7 +2528,7 @@ static bool whisper_encode_internal(
+@@ -2508,7 +2529,7 @@ static bool whisper_encode_internal(
              return false;
          }
  
@@ -124,7 +124,7 @@ index 1675f33..7d4b742 100644
              return false;
          }
      }
-@@ -3004,7 +3025,7 @@ static bool whisper_decode_internal(
+@@ -3005,7 +3026,7 @@ static bool whisper_decode_internal(
  
          logits = ggml_graph_node(gf, -1);
  
@@ -133,7 +133,7 @@ index 1675f33..7d4b742 100644
              return false;
          }
      }
-@@ -3164,7 +3185,39 @@ static void fft(float* in, int N, float* out) {
+@@ -3165,7 +3186,39 @@ static void fft(float* in, int N, float* out) {
      }
  }
  
@@ -174,7 +174,7 @@ index 1675f33..7d4b742 100644
                                                int n_samples, int frame_size, int frame_step, int n_threads,
                                                const whisper_filters & filters, whisper_mel & mel) {
      std::vector<float> fft_in(frame_size * 2, 0.0);
-@@ -3178,6 +3231,11 @@ static void log_mel_spectrogram_worker_thread(int ith, const float * hann, const
+@@ -3179,6 +3232,11 @@ static void log_mel_spectrogram_worker_thread(int ith, const float * hann, const
  
      // calculate FFT only when fft_in are not all zero
      for (; i < std::min(n_samples / frame_step + 1, mel.n_len); i += n_threads) {
@@ -186,7 +186,7 @@ index 1675f33..7d4b742 100644
          const int offset = i * frame_step;
  
          // apply Hann window (~10% faster)
-@@ -3252,27 +3310,23 @@ static bool log_mel_spectrogram(
+@@ -3253,27 +3311,23 @@ static bool log_mel_spectrogram(
      int64_t stage_1_pad = WHISPER_SAMPLE_RATE * 30;
      int64_t stage_2_pad = frame_size / 2;
  
@@ -221,7 +221,7 @@ index 1675f33..7d4b742 100644
      mel.data.resize(mel.n_mel * mel.n_len);
  
      {
-@@ -3835,12 +3889,8 @@ struct whisper_context * whisper_init_with_params_no_state(struct whisper_model_
+@@ -3841,12 +3895,8 @@ struct whisper_context * whisper_init_with_params_no_state(struct whisper_model_
      // device/buffer allocation), so funnel any throw into the existing
      // NULL-return failure path instead of letting it cross the C ABI.
      bool model_loaded = false;
@@ -235,7 +235,7 @@ index 1675f33..7d4b742 100644
      }
  
      if (!model_loaded) {
-@@ -4635,7 +4685,7 @@ static bool weight_buft_supported(const whisper_vad_hparams & hparams, ggml_tens
+@@ -4641,7 +4691,7 @@ static bool weight_buft_supported(const whisper_vad_hparams & hparams, ggml_tens
  
                  ggml_context_ptr ctx_ptr { ggml_init(params) };
                  if (!ctx_ptr) {
@@ -244,7 +244,7 @@ index 1675f33..7d4b742 100644
                  }
                  ggml_context * ctx = ctx_ptr.get();
  
-@@ -5014,7 +5064,7 @@ struct whisper_vad_context * whisper_vad_init_with_params(
+@@ -5020,7 +5070,7 @@ struct whisper_vad_context * whisper_vad_init_with_params(
  
              ggml_context * ctx = ggml_init(params);
              if (!ctx) {
@@ -253,7 +253,7 @@ index 1675f33..7d4b742 100644
              }
  
              ctx_map[buft] = ctx;
-@@ -5035,7 +5085,7 @@ struct whisper_vad_context * whisper_vad_init_with_params(
+@@ -5041,7 +5091,7 @@ struct whisper_vad_context * whisper_vad_init_with_params(
          ggml_op op = VAD_TENSOR_OPS.at(type);
          ggml_backend_buffer_type_t buft = select_weight_buft(hparams, meta, op, buft_list);
          if (!buft) {
@@ -262,7 +262,7 @@ index 1675f33..7d4b742 100644
          }
          ggml_context * ctx = get_ctx(buft);
          ggml_tensor * tensor = ggml_dup_tensor(ctx, meta);
-@@ -5542,11 +5592,8 @@ struct whisper_vad_segments * whisper_vad_segments_from_probs(
+@@ -5548,11 +5598,8 @@ struct whisper_vad_segments * whisper_vad_segments_from_probs(
      // Allocate final segments
      std::vector<whisper_vad_segment> segments;
      if (speeches.size() > 0) {
@@ -275,7 +275,7 @@ index 1675f33..7d4b742 100644
          }
      }
  
-@@ -6878,12 +6925,8 @@ static bool whisper_vad(
+@@ -6889,12 +6936,8 @@ static bool whisper_vad(
          WHISPER_LOG_INFO("%s: total duration of speech segments: %.2f seconds\n",
                          __func__, (float)filtered_n_samples / WHISPER_SAMPLE_RATE);
  
@@ -289,7 +289,7 @@ index 1675f33..7d4b742 100644
          }
  
          int offset = 0;
-@@ -6989,6 +7032,23 @@ int whisper_full_with_state(
+@@ -7000,6 +7043,23 @@ int whisper_full_with_state(
          }
      }
  
@@ -313,7 +313,7 @@ index 1675f33..7d4b742 100644
      // auto-detect language if not specified
      if (params.language == nullptr || strlen(params.language) == 0 || strcmp(params.language, "auto") == 0 || params.detect_language) {
          std::vector<float> probs(whisper_lang_max_id() + 1, 0.0f);
-@@ -7007,6 +7067,8 @@ int whisper_full_with_state(
+@@ -7018,6 +7078,8 @@ int whisper_full_with_state(
          }
          state->lang_id = lang_id;
          params.language = whisper_lang_str(lang_id);
@@ -322,7 +322,7 @@ index 1675f33..7d4b742 100644
  
          WHISPER_LOG_INFO("%s: auto-detected language: %s (p = %f)\n", __func__, params.language, probs[whisper_lang_id(params.language)]);
          if (params.detect_language) {
-@@ -7212,7 +7274,9 @@ int whisper_full_with_state(
+@@ -7225,7 +7287,9 @@ int whisper_full_with_state(
          }
  
          // encode audio features starting at offset seek
@@ -333,7 +333,7 @@ index 1675f33..7d4b742 100644
              WHISPER_LOG_ERROR("%s: failed to encode\n", __func__);
              return -6;
          }
-@@ -7318,6 +7382,7 @@ int whisper_full_with_state(
+@@ -7331,6 +7395,7 @@ int whisper_full_with_state(
                      WHISPER_LOG_DEBUG("%s: recreating KV cache: n_decoders_cur = %d\n", __func__, n_decoders_cur);
  
                      whisper_kv_cache_free(state->kv_self);
@@ -341,7 +341,7 @@ index 1675f33..7d4b742 100644
  
                      // overallocate to workaround KV cache fragmentation issues
                      const int factor = n_decoders_cur > 1 ? n_decoders_cur + 2 : 1;
-@@ -7327,7 +7392,19 @@ int whisper_full_with_state(
+@@ -7340,7 +7405,19 @@ int whisper_full_with_state(
                                  ctx->model.hparams.n_text_layer,
                                  GGML_PAD(ctx->model.hparams.n_text_ctx, 256)*factor)) {
                          WHISPER_LOG_ERROR("%s: whisper_kv_cache_init() failed for self-attention cache\n", __func__);

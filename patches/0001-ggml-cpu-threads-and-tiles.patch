@@ -1,8 +1,8 @@
 diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
-index 7c274c0..c5c5253 100644
+index a76af84..ce1d453 100644
 --- a/ggml/src/ggml-cpu/ggml-cpu.c
 +++ b/ggml/src/ggml-cpu/ggml-cpu.c
-@@ -212,6 +212,55 @@ typedef pthread_t ggml_thread_t;
+@@ -215,6 +215,55 @@ typedef pthread_t ggml_thread_t;
  #include <TargetConditionals.h>
  #endif
  
@@ -58,7 +58,7 @@ index 7c274c0..c5c5253 100644
  static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
      [GGML_TYPE_F32] = {
          .from_float               = (ggml_from_float_t) ggml_cpu_fp32_to_fp32,
-@@ -270,7 +319,7 @@ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
+@@ -273,7 +322,7 @@ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
          .nrows                    = 1,
      },
      [GGML_TYPE_Q8_0] = {
@@ -67,7 +67,7 @@ index 7c274c0..c5c5253 100644
          .vec_dot                  = ggml_vec_dot_q8_0_q8_0,
          .vec_dot_type             = GGML_TYPE_Q8_0,
  #if defined (__ARM_FEATURE_MATMUL_INT8)
-@@ -280,7 +329,7 @@ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
+@@ -283,7 +332,7 @@ static const struct ggml_type_traits_cpu type_traits_cpu[GGML_TYPE_COUNT] = {
  #endif
      },
      [GGML_TYPE_Q8_1] = {
@@ -76,7 +76,7 @@ index 7c274c0..c5c5253 100644
          .vec_dot_type             = GGML_TYPE_Q8_1,
          .nrows                    = 1,
      },
-@@ -534,6 +583,17 @@ static inline void ggml_thread_cpu_relax(void) {
+@@ -543,6 +592,17 @@ static inline void ggml_thread_cpu_relax(void) {
          __asm__ __volatile__ (".4byte 0x100000F");
      #endif
  }
@@ -94,7 +94,7 @@ index 7c274c0..c5c5253 100644
  #else
  static inline void ggml_thread_cpu_relax(void) {;}
  #endif
-@@ -1209,6 +1269,39 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+@@ -1218,6 +1278,39 @@ static void ggml_compute_forward_mul_mat_one_chunk(
      // 16 * 2, accounting for mmla kernels
      float tmp[32];
  
@@ -134,7 +134,7 @@ index 7c274c0..c5c5253 100644
      for (int64_t iir1 = ir1_start; iir1 < ir1_end; iir1 += blck_1) {
          for (int64_t iir0 = ir0_start; iir0 < ir0_end; iir0 += blck_0) {
              for (int64_t ir1 = iir1; ir1 < iir1 + blck_1 && ir1 < ir1_end; ir1 += num_rows_per_vec_dot) {
-@@ -1325,7 +1418,7 @@ void ggml_compute_forward_mul_mat(
+@@ -1337,7 +1430,7 @@ void ggml_compute_forward_mul_mat(
  UseGgmlGemm1:;
  #endif
  
@@ -143,7 +143,7 @@ index 7c274c0..c5c5253 100644
          char * wdata = params->wdata;
  
          const size_t nbw0 = ggml_type_size(vec_dot_type);
-@@ -1414,18 +1507,25 @@ UseGgmlGemm2:;
+@@ -1426,18 +1519,25 @@ UseGgmlGemm2:;
      const int64_t nr1 = ne1 * ne2 * ne3;
  
      // Now select a reasonable chunk size.
@@ -170,7 +170,7 @@ index 7c274c0..c5c5253 100644
  
      // If the chunking is poor for the number of threads on this setup, scrap the whole plan.  Re-chunk it by thread.
      //   Also, chunking by thread was measured to have perform better on NUMA systems.  See https://github.com/ggml-org/llama.cpp/pull/6915
-@@ -2825,7 +2925,7 @@ struct ggml_cplan ggml_graph_plan(
+@@ -2835,7 +2935,7 @@ struct ggml_cplan ggml_graph_plan(
      n_threads = 1;
  #endif
  
@@ -179,7 +179,7 @@ index 7c274c0..c5c5253 100644
      // WASI doesn't support parallelism yet
      n_threads = 1;
  #endif
-@@ -2883,7 +2983,8 @@ struct ggml_cplan ggml_graph_plan(
+@@ -2892,7 +2992,8 @@ struct ggml_cplan ggml_graph_plan(
                  case GGML_OP_MUL_MAT:
                      {
                          const enum ggml_type vec_dot_type = type_traits_cpu[node->src[0]->type].vec_dot_type;
