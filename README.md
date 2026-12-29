@@ -14,6 +14,10 @@ whisper.cpp, compiled to WebAssembly and translated to Go source, packaged as a 
 [whisper.go](https://github.com/mpyw/whisper.go) runs this module.
 That is how whisper.go transcribes speech from Go with no cgo.
 
+> [!NOTE]
+> **Despite the name, this module holds Go code, not Wasm.** [wasm2go](https://github.com/ncruces/wasm2go) translated it.
+> It needs no Wasm runtime. This is true of every version.
+
 > [!WARNING]
 > This is an experiment. The ABI and the Go API will change.
 
